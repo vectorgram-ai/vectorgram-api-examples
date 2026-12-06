@@ -3,7 +3,7 @@
 //   export VECTORGRAM_API_KEY=vectorgram_sk_live_...
 //   node node/convert.mjs logo.png            # -> logo.svg
 //   node node/convert.mjs art.png pdf mesh    # -> art.pdf with mesh gradients (Pro and up)
-import { download, submit, wait } from "./vectorgram.mjs";
+import { download, submit, wait } from "./vectorgram-ai.mjs";
 
 const [input, format = "svg", mesh] = process.argv.slice(2);
 if (!input) {

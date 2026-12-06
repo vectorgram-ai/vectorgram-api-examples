@@ -10,7 +10,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readdir } from "node:fs/promises";
 import { extname, join } from "node:path";
-import { download, get, submit, wait } from "./vectorgram.mjs";
+import { download, get, submit, wait } from "./vectorgram-ai.mjs";
 
 const [folder, format = "svg"] = process.argv.slice(2);
 if (!folder) {

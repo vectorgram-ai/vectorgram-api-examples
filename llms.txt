@@ -12,9 +12,9 @@ The API is included from the Pro plan: Pro 300, Studio 1,000, Agency 5,000 API c
 - [Python](python/convert.py): one file, with retries and options (format, mesh, centerline, drawing)
 - [Python, whole folder in batches](python/convert_folder.py)
 - [Python webhook receiver with signature check](python/webhook_receiver.py)
-- [Node.js helpers](node/vectorgram.mjs), [one file](node/convert.mjs), [whole folder](node/convert-folder.mjs), [webhook receiver](node/webhook-receiver.mjs)
+- [Node.js helpers](node/vectorgram-ai.mjs), [one file](node/convert.mjs), [whole folder](node/convert-folder.mjs), [webhook receiver](node/webhook-receiver.mjs)
 - [PHP](php/convert.php), [Go](go/main.go), [Ruby](ruby/convert.rb), [Java](java/Convert.java), [C#](csharp/Program.cs)
-- [Postman collection](postman/vectorgram-api.postman_collection.json)
+- [Postman collection](postman/vectorgram-ai-api.postman_collection.json)
 
 ## Reference
 

@@ -8,7 +8,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { createServer } from "node:http";
 import { basename } from "node:path";
-import { download, get } from "./vectorgram.mjs";
+import { download, get } from "./vectorgram-ai.mjs";
 
 const SECRET = process.env.VECTORGRAM_WEBHOOK_SECRET;
 if (!SECRET) throw new Error("set VECTORGRAM_WEBHOOK_SECRET");

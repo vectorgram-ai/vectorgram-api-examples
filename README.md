@@ -20,7 +20,7 @@ Each example is a single file with no SDK: plain HTTP calls you can copy into yo
 | Ruby 3 | [`ruby/convert.rb`](ruby/convert.rb) | `ruby ruby/convert.rb logo.png` |
 | Java 17+ | [`java/Convert.java`](java/Convert.java) | `java java/Convert.java logo.png` |
 | C# / .NET 8 | [`csharp/Program.cs`](csharp/Program.cs) | `cd csharp && dotnet run -- ../logo.png` |
-| Postman | [`postman/vectorgram-api.postman_collection.json`](postman/vectorgram-api.postman_collection.json) | import into Postman |
+| Postman | [`postman/vectorgram-ai-api.postman_collection.json`](postman/vectorgram-ai-api.postman_collection.json) | import into Postman |
 
 Every example reads the key from the `VECTORGRAM_API_KEY` environment variable:
 
@@ -151,7 +151,7 @@ Large images can take minutes. Instead of polling, register an endpoint once:
 curl -X POST https://api.vectorgram.ai/v1/webhooks \
   -H "Authorization: Bearer $VECTORGRAM_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"url":"https://example.com/vectorgram-webhook","events":["processing.completed","processing.failed"]}'
+  -d '{"url":"https://example.com/vectorgram-ai-webhook","events":["processing.completed","processing.failed"]}'
 # → {"id":"...","secret":"..."}   the secret is shown only once
 ```
 

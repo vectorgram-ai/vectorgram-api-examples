@@ -58,7 +58,7 @@ public class Convert {
 
     /** 1. POST /v1/vectorize, retrying the answers worth retrying. One Idempotency-Key per file. */
     static String submit(Path input, String format) throws Exception {
-        String boundary = "vectorgram-" + UUID.randomUUID();
+        String boundary = "vectorgram-ai-" + UUID.randomUUID();
         var body = new ByteArrayOutputStream();
         body.write(("--" + boundary + "\r\n"
                 + "Content-Disposition: form-data; name=\"file\"; filename=\"" + input.getFileName() + "\"\r\n"

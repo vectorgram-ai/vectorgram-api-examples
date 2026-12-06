@@ -307,7 +307,7 @@
             "description": "The signing secret is returned once. Deliveries carry X-Vectorgram-Signature: sha256=<hex HMAC-SHA256 of the raw body>.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"url\": \"https://example.com/vectorgram-webhook\",\n  \"events\": [\n    \"processing.completed\",\n    \"processing.failed\"\n  ]\n}",
+              "raw": "{\n  \"url\": \"https://example.com/vectorgram-ai-webhook\",\n  \"events\": [\n    \"processing.completed\",\n    \"processing.failed\"\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
