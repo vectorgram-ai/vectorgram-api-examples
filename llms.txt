@@ -1,0 +1,24 @@
+# Vectorgram.ai API examples
+
+> Working code for the Vectorgram.ai REST API, which converts raster images (PNG, JPEG, WebP, BMP, up to 50 MB) into vector files: SVG on every plan, EPS and PDF (optionally with mesh gradients) from the Pro plan. No SDK: each example is plain HTTP in one file.
+
+The API is asynchronous: POST /v1/vectorize (multipart, field `file`) answers 202 with a queued job; poll GET /v1/jobs/{id} until `status` is `completed`; then GET the job's `download_url` (a path on https://api.vectorgram.ai). Authenticate with `Authorization: Bearer vectorgram_sk_live_...`. Send an `Idempotency-Key` header so a retried submit does not convert twice. Retry 429 too_many_active_jobs and 503 queue_full (Retry-After). Errors are `{"error":{"code","message","details"}}`.
+
+The API is included from the Pro plan: Pro 300, Studio 1,000, Agency 5,000 API conversions a month, no overage (402 quota_exhausted when used up). Batches (shared `batch_id`): Pro 30, Studio 50, Agency 100 files.
+
+## Examples
+
+- [curl / Bash](curl/convert.sh): one file, curl and jq
+- [Python](python/convert.py): one file, with retries and options (format, mesh, centerline, drawing)
+- [Python, whole folder in batches](python/convert_folder.py)
+- [Python webhook receiver with signature check](python/webhook_receiver.py)
+- [Node.js helpers](node/vectorgram.mjs), [one file](node/convert.mjs), [whole folder](node/convert-folder.mjs), [webhook receiver](node/webhook-receiver.mjs)
+- [PHP](php/convert.php), [Go](go/main.go), [Ruby](ruby/convert.rb), [Java](java/Convert.java), [C#](csharp/Program.cs)
+- [Postman collection](postman/vectorgram-api.postman_collection.json)
+
+## Reference
+
+- [API documentation](https://vectorgram.ai/api-docs)
+- [OpenAPI document](https://vectorgram.ai/openapi.json)
+- [Pricing](https://vectorgram.ai/pricing)
+- [Vectorgram.ai](https://vectorgram.ai)

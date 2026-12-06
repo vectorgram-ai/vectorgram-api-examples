@@ -1,0 +1,353 @@
+{
+  "info": {
+    "name": "Vectorgram.ai API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Raster to vector API of https://vectorgram.ai: convert PNG, JPEG, WebP and BMP to SVG, and from the Pro plan also to EPS and PDF.\n\nSet the collection variable `apiKey` to your key (vectorgram_sk_live_...). Run **Submit an image**, then **Get job** until `status` is `completed`, then **Download the result**. Submit saves the job id into `jobId`.\n\nReference: https://vectorgram.ai/api-docs\nExamples in other languages: https://github.com/vectorgram-ai/vectorgram-api-examples"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{apiKey}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://api.vectorgram.ai"
+    },
+    {
+      "key": "apiKey",
+      "value": ""
+    },
+    {
+      "key": "jobId",
+      "value": ""
+    },
+    {
+      "key": "webhookId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Convert",
+      "item": [
+        {
+          "name": "Submit an image",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/vectorize",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "vectorize"
+              ]
+            },
+            "description": "Upload an image as multipart form data. Answers 202 with a queued job. Pick the file in the `file` row. Options: output_format (svg, eps, pdf), mesh, trace_style, picture_type, geometry, detail, gradients, smoothing, retention, batch_id, folder_name. Disabled rows are not sent.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                },
+                {
+                  "key": "output_format",
+                  "value": "svg",
+                  "type": "text",
+                  "description": "svg (default), eps, pdf. EPS and PDF from Pro"
+                },
+                {
+                  "key": "mesh",
+                  "value": "true",
+                  "type": "text",
+                  "disabled": true,
+                  "description": "With eps or pdf: mesh gradients"
+                },
+                {
+                  "key": "trace_style",
+                  "value": "centerline",
+                  "type": "text",
+                  "disabled": true,
+                  "description": "fill (default) or centerline. SVG only"
+                },
+                {
+                  "key": "picture_type",
+                  "value": "drawing",
+                  "type": "text",
+                  "disabled": true,
+                  "description": "regular (default) or drawing: plans, schematics, line art, scans"
+                },
+                {
+                  "key": "geometry",
+                  "value": "flat",
+                  "type": "text",
+                  "disabled": true,
+                  "description": "stacked (default) or flat"
+                },
+                {
+                  "key": "retention",
+                  "value": "24h",
+                  "type": "text",
+                  "disabled": true,
+                  "description": "none, 24h (default), 3d, 7d, 10d"
+                },
+                {
+                  "key": "batch_id",
+                  "value": "my-batch",
+                  "type": "text",
+                  "disabled": true,
+                  "description": "Group files into one batch (Pro 30, Studio 50, Agency 100)"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const job = pm.response.json();",
+                  "if (job.id) pm.collectionVariables.set('jobId', job.id);",
+                  "pm.test('job accepted', () => pm.expect(pm.response.code).to.be.oneOf([200, 202]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get job",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/jobs/{{jobId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "jobs",
+                "{{jobId}}"
+              ]
+            },
+            "description": "Status goes queued → processing → completed (or failed). download_url appears when the result exists."
+          }
+        },
+        {
+          "name": "Download the result",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/jobs/{{jobId}}/download",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "jobs",
+                "{{jobId}}",
+                "download"
+              ]
+            },
+            "description": "Streams the file. Use Send and Download to save it."
+          }
+        },
+        {
+          "name": "Delete job",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/jobs/{{jobId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "jobs",
+                "{{jobId}}"
+              ]
+            },
+            "description": "Deletes the job and its files now."
+          }
+        },
+        {
+          "name": "List jobs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/jobs?limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "jobs"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Cursor-paginated. Optional filters status and batch_id."
+          }
+        },
+        {
+          "name": "List folders",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/folders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "folders"
+              ]
+            },
+            "description": "Batch folders: name, date, file count."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Account",
+      "item": [
+        {
+          "name": "Get account",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/account",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "account"
+              ]
+            },
+            "description": "Plan, API and mesh allowances with what is left, batch limit, retention maximum."
+          }
+        },
+        {
+          "name": "List API keys",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/keys",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "keys"
+              ]
+            },
+            "description": "Keys of the account; secrets are never shown again."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Webhooks",
+      "item": [
+        {
+          "name": "List webhooks",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/webhooks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "webhooks"
+              ]
+            },
+            "description": "Registered endpoints."
+          }
+        },
+        {
+          "name": "Register a webhook",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/webhooks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "webhooks"
+              ]
+            },
+            "description": "The signing secret is returned once. Deliveries carry X-Vectorgram-Signature: sha256=<hex HMAC-SHA256 of the raw body>.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"https://example.com/vectorgram-webhook\",\n  \"events\": [\n    \"processing.completed\",\n    \"processing.failed\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const hook = pm.response.json();",
+                  "if (hook.id) pm.collectionVariables.set('webhookId', hook.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete a webhook",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/webhooks/{{webhookId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "webhooks",
+                "{{webhookId}}"
+              ]
+            },
+            "description": "Removes the endpoint."
+          }
+        }
+      ]
+    }
+  ]
+}

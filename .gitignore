@@ -1,0 +1,10 @@
+.env
+*.svg
+*.eps
+*.pdf
+__pycache__/
+node_modules/
+go/go
+csharp/bin/
+csharp/obj/
+*.class
