@@ -81,11 +81,9 @@ Send these as extra multipart fields next to `file`. All are optional.
 | `output_format` | `svg` (default), `eps`, `pdf` | EPS and PDF are included from Pro and are real vector files |
 | `mesh` | `true`, `false` (default) | With `eps` or `pdf`: smooth colour transitions as a gradient mesh, editable in Adobe Illustrator. Counted against the plan's monthly mesh allowance |
 | `trace_style` | `fill` (default), `centerline` | `centerline` draws one stroke along the middle of each line, for plotters, laser engravers, CNC and vinyl cutters. SVG only |
-| `picture_type` | `regular` (default), `drawing` | `drawing` is for plans, technical drawings, schematics, line art and their scans: clean, even black lines on white |
+| `picture_type` | `regular` (default), `drawing` | `drawing` is for plans, technical drawings, schematics, line art, black pencil sketches and their scans: clean, even black lines on white |
 | `geometry` | `stacked` (default), `flat` | `flat` makes every visible area one shape with nothing underneath (real holes in letters, no ink under ink) |
-| `detail` | `low`, `medium`, `high` (default) | How much fine detail is kept |
 | `gradients` | `smooth` (default), `stepped`, `auto` | `stepped` and `auto` give flat fills |
-| `smoothing` | `off`, `light`, `strong` (default), `maximum` | Corner rounding |
 | `retention` | `none`, `24h` (default), `3d`, `7d`, `10d` | How long the result is kept. `none` deletes it after the first download. Clamped to the plan's maximum |
 | `batch_id` | any string, up to 128 characters | Your own grouping key. One request per image; Pro allows 30 files per batch, Studio 50, Agency 100 |
 | `folder_name` | any string, up to 128 characters | Dashboard folder name for the batch; needs `batch_id` |

@@ -51,7 +51,7 @@
                 "vectorize"
               ]
             },
-            "description": "Upload an image as multipart form data. Answers 202 with a queued job. Pick the file in the `file` row. Options: output_format (svg, eps, pdf), mesh, trace_style, picture_type, geometry, detail, gradients, smoothing, retention, batch_id, folder_name. Disabled rows are not sent.",
+            "description": "Upload an image as multipart form data. Answers 202 with a queued job. Pick the file in the `file` row. Options: output_format (svg, eps, pdf), mesh, trace_style, picture_type, geometry, gradients, retention, batch_id, folder_name. Disabled rows are not sent.",
             "body": {
               "mode": "formdata",
               "formdata": [
