@@ -124,6 +124,11 @@ Answers worth retrying:
 | `503` | `queue_full` | Wait the number of seconds in the `Retry-After` header |
 | `503` | `storage_full` | Retry later |
 | `409` | `request_in_progress` | The same `Idempotency-Key` is still in flight; retry shortly |
+| `500` | `internal_error` | Something broke on our side. Retry after a pause; if it keeps failing, write to info@vectorgram.ai and quote `details.request_id` |
+| `502`, `504` | (no JSON body) | The connection broke on the way. Retry after a pause; a submit is safe to repeat with the same `Idempotency-Key` |
+
+Downloading a result is safe to repeat until the job's `expires_at`, so a download that fails
+with any of the answers above can simply be tried again.
 
 All other errors are final. Errors are JSON in one shape; read `code`, not `message`:
 

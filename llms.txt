@@ -2,7 +2,7 @@
 
 > Working code for the Vectorgram.ai REST API, which converts raster images (PNG, JPEG, WebP, BMP, up to 50 MB) into vector files: SVG on every plan, EPS and PDF (optionally with mesh gradients) from the Pro plan. No SDK: each example is plain HTTP in one file.
 
-The API is asynchronous: POST /v1/vectorize (multipart, field `file`) answers 202 with a queued job; poll GET /v1/jobs/{id} until `status` is `completed`; then GET the job's `download_url` (a path on https://api.vectorgram.ai). Authenticate with `Authorization: Bearer vectorgram_sk_live_...`. Send an `Idempotency-Key` header so a retried submit does not convert twice. Retry 429 too_many_active_jobs and 503 queue_full (Retry-After). Errors are `{"error":{"code","message","details"}}`.
+The API is asynchronous: POST /v1/vectorize (multipart, field `file`) answers 202 with a queued job; poll GET /v1/jobs/{id} until `status` is `completed`; then GET the job's `download_url` (a path on https://api.vectorgram.ai). Authenticate with `Authorization: Bearer vectorgram_sk_live_...`. Send an `Idempotency-Key` header so a retried submit does not convert twice. Retry 429 too_many_active_jobs and 503 queue_full (Retry-After); retry 500 internal_error and a 502/504 without a JSON body after a pause, and if a 500 persists write to info@vectorgram.ai with `details.request_id`. A download is safe to repeat until the job's `expires_at`. Errors are `{"error":{"code","message","details"}}`.
 
 The API is included from the Pro plan: Pro 300, Studio 1,000, Agency 5,000 API conversions a month, no overage (402 quota_exhausted when used up). Batches (shared `batch_id`): Pro 30, Studio 50, Agency 100 files.
 
