@@ -1,9 +1,13 @@
-"""Convert one image to SVG (or EPS / PDF) with the Vectorgram.ai API.
+"""Convert one image to SVG (or EPS / PDF / DXF / SVG for laser) with the Vectorgram.ai API.
 
     pip install requests
     export VECTORGRAM_API_KEY=vectorgram_sk_live_...
     python python/convert.py logo.png               # -> logo.svg
     python python/convert.py art.png pdf --mesh     # -> art.pdf with mesh gradients (Pro and up)
+    python python/convert.py part.png dxf --profile arcs --width 200
+                                                    # -> part.dxf, curves as arcs, 200 mm wide (beta)
+    python python/convert.py sign.png cut-svg --cut silhouette --width 300
+                                                    # -> sign_cut.svg, one outline cut (beta)
 """
 import argparse
 import os
@@ -79,6 +83,11 @@ def download(job, target):
                 out.write(chunk)
 
 
+def _mm(value):
+    """A length in mm as the form sends it: 200 rather than 200.0."""
+    return None if value is None else f"{value:g}"
+
+
 def _code(response):
     try:
         return response.json()["error"]["code"]
@@ -89,25 +98,46 @@ def _code(response):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("image")
-    parser.add_argument("format", nargs="?", default="svg", choices=["svg", "eps", "pdf"])
+    parser.add_argument("format", nargs="?", default="svg",
+                        choices=["svg", "eps", "pdf", "dxf", "cut-svg"])
     parser.add_argument("--mesh", action="store_true", help="mesh gradients (EPS / PDF only)")
-    parser.add_argument("--centerline", action="store_true", help="one stroke per line (SVG only)")
+    parser.add_argument("--centerline", action="store_true",
+                        help="one stroke per line (not with EPS / PDF); with DXF or SVG for laser, one cut per line")
     parser.add_argument("--drawing", action="store_true", help="plans, schematics, line art, scans")
+    cutting = parser.add_argument_group("DXF and SVG for laser (beta)")
+    cutting.add_argument("--cut", default="boundaries", choices=["silhouette", "boundaries"],
+                         help="silhouette: one cut around the drawing; boundaries: every edge between colors, once")
+    cutting.add_argument("--profile", choices=["compatible", "arcs", "curves"],
+                         help="DXF only: R12 lines (default), DXF 2000 lines and arcs, or with splines")
+    cutting.add_argument("--width", type=float, help="width of the cut lines in mm")
+    cutting.add_argument("--height", type=float, help="height of the cut lines in mm (both: fit inside)")
+    cutting.add_argument("--units", choices=["mm", "in"], help="unit written in the file (sizes stay in mm)")
+    cutting.add_argument("--tolerance", type=float, help="how closely curves follow the drawing, in mm")
     args = parser.parse_args()
 
+    cut = args.format in ("dxf", "cut-svg")
     job = submit(
         args.image,
         output_format=args.format,
         mesh=True if args.mesh else None,
         trace_style="centerline" if args.centerline else None,
         picture_type="drawing" if args.drawing else None,
+        # The cutting fields are read only with dxf / cut-svg; cut_contours is required on a fill trace.
+        cut_contours=args.cut if cut and not args.centerline else None,
+        dxf_profile=args.profile if args.format == "dxf" else None,
+        dxf_width=_mm(args.width) if cut else None,
+        dxf_height=_mm(args.height) if cut else None,
+        dxf_units=args.units if cut else None,
+        dxf_tolerance=_mm(args.tolerance) if cut else None,
     )
     print("submitted", job["id"])
     job = wait(job)
     if job["status"] != "completed":
         sys.exit(f"conversion {job['status']}: {job.get('error_code', 'unknown')}")
 
-    target = pathlib.Path(args.image).with_suffix("." + args.format)
+    image = pathlib.Path(args.image)
+    target = (image.with_name(image.stem + "_cut.svg") if args.format == "cut-svg"
+              else image.with_suffix("." + args.format))
     download(job, target)
     print("saved", target)
 

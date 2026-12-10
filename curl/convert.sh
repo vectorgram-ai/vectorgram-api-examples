@@ -4,15 +4,30 @@
 #   export VECTORGRAM_API_KEY=vectorgram_sk_live_...
 #   ./curl/convert.sh logo.png            # → logo.svg
 #   ./curl/convert.sh photo.jpg pdf       # → photo.pdf (EPS and PDF from the Pro plan)
+#   ./curl/convert.sh part.png dxf 200    # → part.dxf: curves as arcs, 200 mm wide (beta)
+#   ./curl/convert.sh sign.png cut-svg    # → sign_cut.svg: SVG for laser (beta)
 #
 # Needs: curl, jq.
 set -euo pipefail
 
 API="${VECTORGRAM_API_BASE:-https://api.vectorgram.ai}"
 KEY="${VECTORGRAM_API_KEY:?set VECTORGRAM_API_KEY}"
-INPUT="${1:?usage: convert.sh IMAGE [svg|eps|pdf]}"
+INPUT="${1:?usage: convert.sh IMAGE [svg|eps|pdf|dxf|cut-svg] [WIDTH_MM]}"
 FORMAT="${2:-svg}"
+WIDTH_MM="${3:-}"
 OUTPUT="${INPUT%.*}.${FORMAT}"
+
+# DXF and SVG for laser (beta): every edge between two colors is cut once (cut_contours), the
+# DXF has curves as arcs (dxf_profile), and an optional width in mm (the height keeps the
+# proportions).
+options=(-F "output_format=$FORMAT")
+case "$FORMAT" in
+  dxf)     options+=(-F "cut_contours=boundaries" -F "dxf_profile=arcs") ;;
+  cut-svg) options+=(-F "cut_contours=boundaries"); OUTPUT="${INPUT%.*}_cut.svg" ;;
+esac
+if [[ -n "$WIDTH_MM" && ( "$FORMAT" == dxf || "$FORMAT" == cut-svg ) ]]; then
+  options+=(-F "dxf_width=$WIDTH_MM")
+fi
 
 # A fresh key per conversion: resending this request after a network error returns the same job.
 IDEMPOTENCY_KEY="$(cat /proc/sys/kernel/random/uuid 2>/dev/null || uuidgen)"
@@ -25,7 +40,7 @@ for attempt in $(seq 1 10); do
     -H "Authorization: Bearer $KEY" \
     -H "Idempotency-Key: $IDEMPOTENCY_KEY" \
     -F "file=@$INPUT" \
-    -F "output_format=$FORMAT")"
+    "${options[@]}")"
   status="${job##*$'\n'}"; job="${job%$'\n'*}"
   case "$status" in
     2??) break ;;

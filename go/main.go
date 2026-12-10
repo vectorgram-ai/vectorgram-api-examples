@@ -1,8 +1,11 @@
-// Convert one image to SVG (or EPS / PDF) with the Vectorgram.ai API. Go 1.21+, standard library only.
+// Convert one image to SVG (or EPS / PDF / DXF / SVG for laser) with the Vectorgram.ai API.
+// Go 1.21+, standard library only.
 //
 //	export VECTORGRAM_API_KEY=vectorgram_sk_live_...
 //	go run . logo.png          # -> logo.svg
 //	go run . photo.jpg pdf     # -> photo.pdf (EPS and PDF from the Pro plan)
+//	go run . part.png dxf 200  # -> part.dxf: curves as arcs, 200 mm wide (beta)
+//	go run . sign.png cut-svg  # -> sign_cut.svg: SVG for laser (beta)
 package main
 
 import (
@@ -45,7 +48,7 @@ var (
 
 func main() {
 	if key == "" || len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: VECTORGRAM_API_KEY=... go run . IMAGE [svg|eps|pdf]")
+		fmt.Fprintln(os.Stderr, "usage: VECTORGRAM_API_KEY=... go run . IMAGE [svg|eps|pdf|dxf|cut-svg] [WIDTH_MM]")
 		os.Exit(2)
 	}
 	input := os.Args[1]
@@ -54,7 +57,19 @@ func main() {
 		format = os.Args[2]
 	}
 
-	job, err := submit(input, map[string]string{"output_format": format})
+	fields := map[string]string{"output_format": format}
+	if format == "dxf" || format == "cut-svg" {
+		// DXF and SVG for laser (beta): every edge between two colors is cut once.
+		fields["cut_contours"] = "boundaries"
+		if format == "dxf" {
+			fields["dxf_profile"] = "arcs" // DXF 2000, curves as arcs
+		}
+		if len(os.Args) > 3 {
+			fields["dxf_width"] = os.Args[3] // mm; the height keeps the proportions
+		}
+	}
+
+	job, err := submit(input, fields)
 	check(err)
 	fmt.Println("submitted", job.ID)
 
@@ -66,6 +81,9 @@ func main() {
 	}
 
 	output := strings.TrimSuffix(input, filepath.Ext(input)) + "." + format
+	if format == "cut-svg" {
+		output = strings.TrimSuffix(input, filepath.Ext(input)) + "_cut.svg"
+	}
 	check(download(job, output))
 	fmt.Println("saved", output)
 }

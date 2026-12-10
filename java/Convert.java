@@ -1,8 +1,11 @@
-// Convert one image to SVG (or EPS / PDF) with the Vectorgram.ai API. Java 17+, no dependencies.
+// Convert one image to SVG (or EPS / PDF / DXF / SVG for laser) with the Vectorgram.ai API.
+// Java 17+, no dependencies.
 //
 //   export VECTORGRAM_API_KEY=vectorgram_sk_live_...
 //   java java/Convert.java logo.png          # -> logo.svg
 //   java java/Convert.java photo.jpg pdf     # -> photo.pdf (EPS and PDF from the Pro plan)
+//   java java/Convert.java part.png dxf 200  # -> part.dxf: curves as arcs, 200 mm wide (beta)
+//   java java/Convert.java sign.png cut-svg  # -> sign_cut.svg: SVG for laser (beta)
 //
 // The JSON is read with two small regular expressions to keep this one file; in a real project
 // use Jackson or Gson.
@@ -16,6 +19,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -29,13 +34,26 @@ public class Convert {
 
     public static void main(String[] args) throws Exception {
         if (KEY == null || args.length < 1) {
-            System.err.println("usage: VECTORGRAM_API_KEY=... java Convert.java IMAGE [svg|eps|pdf]");
+            System.err.println("usage: VECTORGRAM_API_KEY=... java Convert.java IMAGE [svg|eps|pdf|dxf|cut-svg] [WIDTH_MM]");
             System.exit(2);
         }
         Path input = Path.of(args[0]);
         String format = args.length > 1 ? args[1] : "svg";
 
-        String job = submit(input, format);
+        Map<String, String> fields = new LinkedHashMap<>();
+        fields.put("output_format", format);
+        if (format.equals("dxf") || format.equals("cut-svg")) {
+            // DXF and SVG for laser (beta): every edge between two colors is cut once.
+            fields.put("cut_contours", "boundaries");
+            if (format.equals("dxf")) {
+                fields.put("dxf_profile", "arcs"); // DXF 2000, curves as arcs
+            }
+            if (args.length > 2) {
+                fields.put("dxf_width", args[2]); // mm; the height keeps the proportions
+            }
+        }
+
+        String job = submit(input, fields);
         String id = field(job, "id");
         System.out.println("submitted " + id);
 
@@ -50,23 +68,27 @@ public class Convert {
         }
 
         // 3. Download. download_url is a path on the API host.
-        String name = input.getFileName().toString().replaceFirst("\\.[^.]+$", "") + "." + format;
+        String stem = input.getFileName().toString().replaceFirst("\\.[^.]+$", "");
+        String name = format.equals("cut-svg") ? stem + "_cut.svg" : stem + "." + format;
         Path output = input.resolveSibling(name);
         send(get(field(job, "download_url")), HttpResponse.BodyHandlers.ofFile(output));
         System.out.println("saved " + output);
     }
 
     /** 1. POST /v1/vectorize, retrying the answers worth retrying. One Idempotency-Key per file. */
-    static String submit(Path input, String format) throws Exception {
+    static String submit(Path input, Map<String, String> fields) throws Exception {
         String boundary = "vectorgram-ai-" + UUID.randomUUID();
         var body = new ByteArrayOutputStream();
         body.write(("--" + boundary + "\r\n"
                 + "Content-Disposition: form-data; name=\"file\"; filename=\"" + input.getFileName() + "\"\r\n"
                 + "Content-Type: application/octet-stream\r\n\r\n").getBytes(StandardCharsets.UTF_8));
         body.write(Files.readAllBytes(input));
-        body.write(("\r\n--" + boundary + "\r\n"
-                + "Content-Disposition: form-data; name=\"output_format\"\r\n\r\n"
-                + format + "\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
+        for (var field : fields.entrySet()) {
+            body.write(("\r\n--" + boundary + "\r\n"
+                    + "Content-Disposition: form-data; name=\"" + field.getKey() + "\"\r\n\r\n"
+                    + field.getValue()).getBytes(StandardCharsets.UTF_8));
+        }
+        body.write(("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
 
         String idempotencyKey = UUID.randomUUID().toString();
         for (int attempt = 0; attempt < 10; attempt++) {

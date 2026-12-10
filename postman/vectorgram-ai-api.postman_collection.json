@@ -2,7 +2,7 @@
   "info": {
     "name": "Vectorgram.ai API",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Raster to vector API of https://vectorgram.ai: convert PNG, JPEG, WebP and BMP to SVG, and from the Pro plan also to EPS and PDF.\n\nSet the collection variable `apiKey` to your key (vectorgram_sk_live_...). Run **Submit an image**, then **Get job** until `status` is `completed`, then **Download the result**. Submit saves the job id into `jobId`.\n\nReference: https://vectorgram.ai/api-docs\nExamples in other languages: https://github.com/vectorgram-ai/vectorgram-api-examples"
+    "description": "Raster to vector API of https://vectorgram.ai: convert PNG, JPEG, WebP and BMP to SVG, from the Pro plan also to EPS and PDF, and, in beta, to DXF and SVG for laser cutting.\n\nSet the collection variable `apiKey` to your key (vectorgram_sk_live_...). Run **Submit an image**, then **Get job** until `status` is `completed`, then **Download the result**. Submit saves the job id into `jobId`.\n\nReference: https://vectorgram.ai/api-docs\nExamples in other languages: https://github.com/vectorgram-ai/vectorgram-api-examples"
   },
   "auth": {
     "type": "bearer",
@@ -51,7 +51,7 @@
                 "vectorize"
               ]
             },
-            "description": "Upload an image as multipart form data. Answers 202 with a queued job. Pick the file in the `file` row. Options: output_format (svg, eps, pdf), mesh, trace_style, picture_type, geometry, gradients, retention, batch_id, folder_name. Disabled rows are not sent.",
+            "description": "Upload an image as multipart form data. Answers 202 with a queued job. Pick the file in the `file` row. Options: output_format (svg, eps, pdf, dxf, cut-svg), mesh, trace_style, picture_type, geometry, gradients, retention, batch_id, folder_name. Disabled rows are not sent.",
             "body": {
               "mode": "formdata",
               "formdata": [
@@ -64,7 +64,7 @@
                   "key": "output_format",
                   "value": "svg",
                   "type": "text",
-                  "description": "svg (default), eps, pdf. EPS and PDF from Pro"
+                  "description": "svg (default), eps, pdf, dxf, cut-svg. EPS and PDF from Pro; DXF and SVG for laser (cut-svg) in beta, see Submit for cutting"
                 },
                 {
                   "key": "mesh",
@@ -78,7 +78,7 @@
                   "value": "centerline",
                   "type": "text",
                   "disabled": true,
-                  "description": "fill (default) or centerline. SVG only"
+                  "description": "fill (default) or centerline. Not with eps or pdf"
                 },
                 {
                   "key": "picture_type",
@@ -107,6 +107,92 @@
                   "type": "text",
                   "disabled": true,
                   "description": "Group files into one batch (Pro 30, Studio 50, Agency 100)"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const job = pm.response.json();",
+                  "if (job.id) pm.collectionVariables.set('jobId', job.id);",
+                  "pm.test('job accepted', () => pm.expect(pm.response.code).to.be.oneOf([200, 202]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Submit for cutting (DXF, beta)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/vectorize",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "vectorize"
+              ]
+            },
+            "description": "DXF and SVG for laser, in beta: cut lines in millimeters or inches, each edge cut once. This request asks for a DXF with every edge between colors cut once, curves as arcs, 200 mm wide. For SVG for laser set output_format to cut-svg and disable dxf_profile; the file downloads as <name>_cut.svg. Sizes and precision are always millimeters, whatever dxf_units says. Disabled rows are not sent.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                },
+                {
+                  "key": "output_format",
+                  "value": "dxf",
+                  "type": "text",
+                  "description": "dxf or cut-svg (SVG for laser)"
+                },
+                {
+                  "key": "cut_contours",
+                  "value": "boundaries",
+                  "type": "text",
+                  "description": "Required with a fill trace: silhouette (one cut around the drawing) or boundaries (every edge between colors, once)"
+                },
+                {
+                  "key": "dxf_profile",
+                  "value": "arcs",
+                  "type": "text",
+                  "description": "DXF only: compatible (default, R12 lines), arcs (DXF 2000 lines and arcs), curves (DXF 2000 with splines)"
+                },
+                {
+                  "key": "dxf_width",
+                  "value": "200",
+                  "type": "text",
+                  "description": "Width of the cut lines in mm, up to 10000; the height keeps the proportions"
+                },
+                {
+                  "key": "dxf_height",
+                  "value": "150",
+                  "type": "text",
+                  "disabled": true,
+                  "description": "Height in mm; with dxf_width the drawing fits inside both, never stretched"
+                },
+                {
+                  "key": "dxf_units",
+                  "value": "in",
+                  "type": "text",
+                  "disabled": true,
+                  "description": "mm (default) or in: the unit written in the file"
+                },
+                {
+                  "key": "dxf_tolerance",
+                  "value": "0.05",
+                  "type": "text",
+                  "disabled": true,
+                  "description": "How closely curves follow the drawing, in mm (default 0.05)"
                 }
               ]
             }

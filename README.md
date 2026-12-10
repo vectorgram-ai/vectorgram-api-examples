@@ -1,8 +1,9 @@
 # Vectorgram.ai API examples
 
 Working examples for the [Vectorgram.ai](https://vectorgram.ai) REST API, which converts
-raster images (PNG, JPEG, WebP, BMP) into vector files: **SVG**, and from the Pro plan also
-**EPS** and **PDF** with optional mesh gradients.
+raster images (PNG, JPEG, WebP, BMP) into vector files: **SVG**, from the Pro plan also
+**EPS** and **PDF** with optional mesh gradients, and, in beta, cutting files: **DXF** and
+**SVG for laser** (see [Cutting files](#cutting-files-dxf-and-svg-for-laser-beta)).
 
 Each example is a single file with no SDK: plain HTTP calls you can copy into your own code.
 
@@ -78,9 +79,9 @@ Send these as extra multipart fields next to `file`. All are optional.
 
 | Field | Values | What it does |
 |---|---|---|
-| `output_format` | `svg` (default), `eps`, `pdf` | EPS and PDF are included from Pro and are real vector files |
+| `output_format` | `svg` (default), `eps`, `pdf`, `dxf`, `cut-svg` | EPS and PDF are included from Pro and are real vector files. `dxf` and `cut-svg` (SVG for laser) are cutting files, in beta: see [Cutting files](#cutting-files-dxf-and-svg-for-laser-beta) |
 | `mesh` | `true`, `false` (default) | With `eps` or `pdf`: smooth colour transitions as a gradient mesh, editable in Adobe Illustrator. Counted against the plan's monthly mesh allowance |
-| `trace_style` | `fill` (default), `centerline` | `centerline` draws one stroke along the middle of each line, for plotters, laser engravers, CNC and vinyl cutters. SVG only |
+| `trace_style` | `fill` (default), `centerline` | `centerline` draws one stroke along the middle of each line, for plotters, laser engravers, CNC and vinyl cutters. Not with EPS or PDF; with `dxf` or `cut-svg` each stroke becomes one cut line |
 | `picture_type` | `regular` (default), `drawing` | `drawing` is for plans, technical drawings, schematics, line art, black pencil sketches and their scans: clean, even black lines on white |
 | `geometry` | `stacked` (default), `flat` | `flat` makes every visible area one shape with nothing underneath (real holes in letters, no ink under ink) |
 | `gradients` | `smooth` (default), `stepped`, `auto` | `stepped` and `auto` give flat fills |
@@ -101,6 +102,57 @@ curl -X POST https://api.vectorgram.ai/v1/vectorize \
 
 Combinations the API refuses with `400 export_incompatible`: `trace_style=centerline` with EPS or
 PDF.
+
+## Cutting files: DXF and SVG for laser (beta)
+
+Two output formats give cut lines instead of a picture: no fills, in millimeters or inches, each
+edge between two colors cut once. They are in beta and included with every plan that has the API;
+a cutting job counts like any other conversion.
+
+- `output_format=dxf`: cut lines for CAD and CAM programs, CNC routers, plasma and waterjet
+  cutters, one layer per color. Downloads as `<name>.dxf` (`application/dxf`).
+- `output_format=cut-svg` (SVG for laser): hairline cut lines for laser cutters and engravers such
+  as Glowforge, xTool and LightBurn, colored by area. Downloads as `<name>_cut.svg`
+  (`image/svg+xml`).
+
+These fields are read only with `dxf` or `cut-svg`:
+
+| Field | Values | What it does |
+|---|---|---|
+| `cut_contours` | `silhouette`, `boundaries` | What to cut. `silhouette`: one cut around the whole drawing, openings inside skipped. `boundaries`: every edge between two colors, once. **Required** with `trace_style=fill` (the default); ignored with `centerline`, where each stroke is one cut line |
+| `dxf_profile` | `compatible` (default), `arcs`, `curves` | DXF only. `compatible`: DXF R12, curves as short lines, the widest support (plasma, older CAM). `arcs`: DXF 2000, curves as arcs, no splines (CNC, plasma and waterjet G2/G3, CAM such as SheetCam). `curves`: DXF 2000, curves exact as splines, one object per contour (offset and pocket tools) |
+| `dxf_tolerance` | mm, above 0 up to 100 (default 0.05) | How closely the curves follow the drawing |
+| `dxf_width` | mm, above 0 up to 10000 | Width of the cut lines themselves, without margins; the height keeps the proportions |
+| `dxf_height` | mm, above 0 up to 10000 | Height of the cut lines; the width keeps the proportions. With `dxf_width` too, the drawing fits inside both, never stretched |
+| `dxf_units` | `mm` (default), `in` | The unit written in the file. Sizes and precision in the request are always mm (8 in = `dxf_width=203.2`). DXF R12 (`compatible`) does not record the unit: choose it when you import the file |
+
+Without a size, one image pixel is 1/96 inch (about 0.265 mm). The job echoes `output_format`
+and the cutting fields you sent.
+
+Example: a DXF with every edge between colors cut once, curves as arcs, 200 mm wide.
+
+```bash
+curl -X POST https://api.vectorgram.ai/v1/vectorize \
+  -H "Authorization: Bearer $VECTORGRAM_API_KEY" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -F "file=@part.png" \
+  -F "output_format=dxf" \
+  -F "cut_contours=boundaries" \
+  -F "dxf_profile=arcs" \
+  -F "dxf_width=200"
+```
+
+For SVG for laser, send `output_format=cut-svg` and leave out `dxf_profile`. Every example in this
+repository takes the format as an argument, for instance `./curl/convert.sh part.png dxf 200` or
+`python python/convert.py sign.png cut-svg --cut silhouette --width 300`.
+
+| Status | Code | When |
+|---|---|---|
+| `400` | `cut_contours_required` | `dxf` or `cut-svg` with a fill trace and no `cut_contours` |
+| `400` | `invalid_argument` | A cutting field with an unknown value or a number out of range |
+| `402` | `output_format_not_included` | The account has no plan (`details.next_plan` names the plan to choose) |
+
+If a file doesn't open or cut as expected, write to info@vectorgram.ai with the job id.
 
 ## Input limits
 

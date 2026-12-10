@@ -1,15 +1,17 @@
 # Vectorgram.ai API examples
 
-> Working code for the Vectorgram.ai REST API, which converts raster images (PNG, JPEG, WebP, BMP, up to 50 MB) into vector files: SVG on every plan, EPS and PDF (optionally with mesh gradients) from the Pro plan. No SDK: each example is plain HTTP in one file.
+> Working code for the Vectorgram.ai REST API, which converts raster images (PNG, JPEG, WebP, BMP, up to 50 MB) into vector files: SVG on every plan, EPS and PDF (optionally with mesh gradients) from the Pro plan, and, in beta, cutting files: DXF and SVG for laser. No SDK: each example is plain HTTP in one file.
 
 The API is asynchronous: POST /v1/vectorize (multipart, field `file`) answers 202 with a queued job; poll GET /v1/jobs/{id} until `status` is `completed`; then GET the job's `download_url` (a path on https://api.vectorgram.ai). Authenticate with `Authorization: Bearer vectorgram_sk_live_...`. Send an `Idempotency-Key` header so a retried submit does not convert twice. Retry 429 too_many_active_jobs and 503 queue_full (Retry-After); retry 500 internal_error and a 502/504 without a JSON body after a pause, and if a 500 persists write to info@vectorgram.ai with `details.request_id`. A download is safe to repeat until the job's `expires_at`. Errors are `{"error":{"code","message","details"}}`.
+
+Cutting files (beta, on every plan with the API): `output_format=dxf` gives cut lines in mm or inches for CAD and CAM programs, CNC routers, plasma and waterjet cutters, one layer per color (`<name>.dxf`); `output_format=cut-svg` gives hairline cut lines for laser cutters such as Glowforge, xTool and LightBurn (`<name>_cut.svg`). Each edge is cut once. Fields, read only with these two formats: `cut_contours` = `silhouette` | `boundaries` (required with the default `trace_style=fill`, else 400 cut_contours_required); `dxf_profile` = `compatible` (DXF R12, default) | `arcs` (DXF 2000, lines and arcs) | `curves` (DXF 2000 with splines), dxf only; `dxf_tolerance` in mm (0 < x ≤ 100); `dxf_width`, `dxf_height` in mm (0 < x ≤ 10000; both: fits inside, never stretched); `dxf_units` = `mm` | `in` (unit of the file; request sizes stay mm). A bad value answers 400 invalid_argument.
 
 The API is included from the Pro plan: Pro 300, Studio 1,000, Agency 5,000 API conversions a month, no overage (402 quota_exhausted when used up). Batches (shared `batch_id`): Pro 30, Studio 50, Agency 100 files.
 
 ## Examples
 
 - [curl / Bash](curl/convert.sh): one file, curl and jq
-- [Python](python/convert.py): one file, with retries and options (format, mesh, centerline, drawing)
+- [Python](python/convert.py): one file, with retries and options (format, mesh, centerline, drawing, DXF and SVG for laser)
 - [Python, whole folder in batches](python/convert_folder.py)
 - [Python webhook receiver with signature check](python/webhook_receiver.py)
 - [Node.js helpers](node/vectorgram-ai.mjs), [one file](node/convert.mjs), [whole folder](node/convert-folder.mjs), [webhook receiver](node/webhook-receiver.mjs)

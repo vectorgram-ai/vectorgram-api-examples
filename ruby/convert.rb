@@ -1,8 +1,11 @@
-# Convert one image to SVG (or EPS / PDF) with the Vectorgram.ai API. Ruby 3, standard library only.
+# Convert one image to SVG (or EPS / PDF / DXF / SVG for laser) with the Vectorgram.ai API.
+# Ruby 3, standard library only.
 #
 #   export VECTORGRAM_API_KEY=vectorgram_sk_live_...
 #   ruby ruby/convert.rb logo.png          # -> logo.svg
 #   ruby ruby/convert.rb photo.jpg pdf     # -> photo.pdf (EPS and PDF from the Pro plan)
+#   ruby ruby/convert.rb part.png dxf 200  # -> part.dxf: curves as arcs, 200 mm wide (beta)
+#   ruby ruby/convert.rb sign.png cut-svg  # -> sign_cut.svg: SVG for laser (beta)
 require "json"
 require "net/http"
 require "securerandom"
@@ -12,8 +15,16 @@ API = URI(ENV.fetch("VECTORGRAM_API_BASE", "https://api.vectorgram.ai"))
 KEY = ENV.fetch("VECTORGRAM_API_KEY") { abort "set VECTORGRAM_API_KEY" }
 FINISHED = %w[completed failed canceled expired].freeze
 
-input = ARGV[0] or abort "usage: ruby convert.rb IMAGE [svg|eps|pdf]"
+input = ARGV[0] or abort "usage: ruby convert.rb IMAGE [svg|eps|pdf|dxf|cut-svg] [WIDTH_MM]"
 format = ARGV[1] || "svg"
+
+fields = [["output_format", format]]
+if %w[dxf cut-svg].include?(format)
+  # DXF and SVG for laser (beta): every edge between two colors is cut once.
+  fields << ["cut_contours", "boundaries"]
+  fields << ["dxf_profile", "arcs"] if format == "dxf" # DXF 2000, curves as arcs
+  fields << ["dxf_width", ARGV[2]] if ARGV[2]           # mm; the height keeps the proportions
+end
 
 class ApiError < StandardError
   attr_reader :status, :code, :retry_after
@@ -42,8 +53,8 @@ Net::HTTP.start(API.host, API.port, use_ssl: API.scheme == "https", read_timeout
     submit = Net::HTTP::Post.new("/v1/vectorize")
     submit["Idempotency-Key"] = idempotency_key
     File.open(input, "rb") do |image|
-      submit.set_form([["file", image, { filename: File.basename(input) }],
-                       ["output_format", format]], "multipart/form-data")
+      submit.set_form([["file", image, { filename: File.basename(input) }], *fields],
+                      "multipart/form-data")
       job = JSON.parse(request(http, submit).body)
     end
     break
@@ -64,7 +75,8 @@ Net::HTTP.start(API.host, API.port, use_ssl: API.scheme == "https", read_timeout
   abort "conversion #{job['status']}: #{job['error_code'] || 'unknown'}" unless job["status"] == "completed"
 
   # 3. Download. download_url is a path on the API host.
-  output = input.sub(/\.[^.\/]+\z/, "") + ".#{format}"
+  stem = input.sub(/\.[^.\/]+\z/, "")
+  output = format == "cut-svg" ? "#{stem}_cut.svg" : "#{stem}.#{format}"
   File.binwrite(output, request(http, Net::HTTP::Get.new(job["download_url"])).body)
   puts "saved #{output}"
 end
